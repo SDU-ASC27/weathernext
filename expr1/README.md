@@ -16,29 +16,37 @@ only wall-clock timing prints were added.
 
 Tested with Python 3.12, JAX 0.12.2, and an NVIDIA GPU with CUDA 13 support.
 
+Runtime dependencies are pinned in `expr1/requirements.lock`, generated from
+`expr1/requirements.txt` with `uv pip compile`. Install from the lock instead
+of ad-hoc package names so dependency updates do not change baseline behavior.
+
 ```bash
 # 1. Virtual environment (any location)
 python3 -m venv ~/venvs/weathernext-expr1
 source ~/venvs/weathernext-expr1/bin/activate
-python -m pip install -U pip setuptools wheel
+python -m pip install -U pip
 
-# 2. gdm-xarray-jax pinned by setup.py
-pip install "gdm-xarray-jax @ git+https://github.com/google-deepmind/xarray_jax.git@v0.1.1"
-# If git access to github.com is blocked, fetch the tag tarball instead:
-#   curl -L -o xarray_jax.tar.gz \
-#     https://codeload.github.com/google-deepmind/xarray_jax/tar.gz/refs/tags/v0.1.1
-#   tar xzf xarray_jax.tar.gz && pip install ./xarray_jax-0.1.1
+# 2. Install pinned runtime dependencies
+pip install -r expr1/requirements.lock
+# Alternative with uv (from the repository root):
+#   uv pip sync expr1/requirements.lock --python ~/venvs/weathernext-expr1/bin/python
 
-# 3. Runtime dependencies (h5py is needed by the h5netcdf backend for the .nc input)
-pip install chex colabtools dask dinosaur-dycore dm-haiku dm-tree fiddle \
-  h5netcdf h5py jraph matplotlib numpy pandas pyproj rtree scipy trimesh \
-  typing_extensions "xarray<=2026.2.0" xarray_tensorstore "jax[cuda13]"
-
-# 4. Install the repository itself in editable mode
+# 3. Install the repository itself in editable mode
 pip install --no-deps -e .
 ```
 
-System requirements: `python3-venv` and `aria2c` (for downloads) in `PATH`.
+Notes:
+
+- `expr1/requirements.txt` lists the top-level requirements and is the input for
+  regenerating the lock:
+  `uv pip compile expr1/requirements.txt --python-version 3.12 -o expr1/requirements.lock`.
+- To change or add a dependency, edit `expr1/requirements.txt` and regenerate
+  `expr1/requirements.lock`; do not install packages ad hoc.
+- `gdm-xarray-jax` is pinned to the `v0.1.1` git tag (resolved to a commit in
+  the lock). The `h5py` package is required by the `h5netcdf` backend used to
+  read the sample `.nc` dataset, and is listed in the requirements.
+- Tested baseline commands below assume the lock's versions; changing any
+  locked version may change timings or numerical results.
 
 ## Data download
 

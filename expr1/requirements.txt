@@ -1,0 +1,25 @@
+# Runtime dependencies for the expr1 baseline scripts.
+# The repository itself is installed separately in editable mode
+# (pip install --no-deps -e .).
+chex
+colabtools
+dask
+dinosaur-dycore
+dm-haiku
+dm-tree
+fiddle
+gdm-xarray-jax @ git+https://github.com/google-deepmind/xarray_jax.git@v0.1.1
+h5netcdf
+h5py
+jraph
+matplotlib
+numpy
+pandas
+pyproj
+rtree
+scipy
+trimesh
+typing_extensions
+xarray<=2026.2.0
+xarray_tensorstore
+jax[cuda13]

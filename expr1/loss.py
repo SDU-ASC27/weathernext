@@ -10,6 +10,10 @@ import os
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "6")
 os.environ["CUDA_SYSTEM_MEMORY_FALLBACK_ENABLED"] = "1"
 os.environ["XLA_PYTHON_CLIENT_ALLOCATOR"] = "cuda_async"
+os.environ.setdefault(
+    "JAX_COMPILATION_CACHE_DIR",
+    os.path.join(os.path.expanduser("~"), ".cache", "jax_compilation_cache"),
+)
 
 import dataclasses
 import time

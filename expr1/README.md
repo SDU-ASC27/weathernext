@@ -80,7 +80,7 @@ exactly as in the notebook.
 ## Observed baseline (one run)
 
 - Hardware: single RTX 5090 32GB, JAX 0.12.2 (CUDA 13).
-- `infer.py`: 160 chunks, 49.54 s total; first chunk 30.54 s including JIT
-  compilation, subsequent chunks ~0.12 s.
-- `loss.py`: 31.57 s, loss 1.2797832489013672 (did not OOM on this GPU).
+- `infer.py`: 160 chunks, 38.48 s total; first chunk 19.91 s including JIT
+  compilation, subsequent chunks ~0.11 s.
+- `loss.py`: 23.80 s, loss 1.2797917127609253 (did not OOM on this GPU).
 

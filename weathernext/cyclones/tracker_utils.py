@@ -530,7 +530,11 @@ def _enforce_rmw_smaller_than_quad_radii_by_clipping_quad_radii(
     # Contains the name of the quadrant with the largest radius at the given
     # threshold. If all quadrants were nan, then the name will be nan, so we
     # handle this explicitly below.
-    quadrant_max_radius_varname = quadrant_max_radius_varname.idxmax(axis=1)
+    sub = df[quad_varnames_at_threshold]
+    has_value = sub.notna().any(axis=1)
+    quadrant_max_radius_varname = (
+        sub[has_value].idxmax(axis=1).reindex(sub.index)
+    )
 
     quadrant_max_radius_varname = quadrant_max_radius_varname.where(
         quadrant_max_radius_varname.notnull(),

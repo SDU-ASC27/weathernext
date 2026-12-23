@@ -169,7 +169,10 @@ def convert_ibtracs_netcdf_to_csv_df(
   for col in df.columns:
     if col in datetime_cols:
       continue
-    df[col] = pd.to_numeric(df[col], errors="ignore")
+    try:
+      df[col] = pd.to_numeric(df[col])
+    except (ValueError, TypeError):
+      pass
 
   # Filter to the specified year.
   df = df[df[constants.VALID_TIME].dt.year.isin(years)]

@@ -14,7 +14,7 @@ only wall-clock timing prints were added.
 
 ## Environment setup
 
-Tested with Python 3.12, JAX 0.12.2, and an NVIDIA GPU with CUDA 12 support.
+Tested with Python 3.12, JAX 0.12.2, and an NVIDIA GPU with CUDA 13 support.
 
 ```bash
 # 1. Virtual environment (any location)
@@ -32,7 +32,7 @@ pip install "gdm-xarray-jax @ git+https://github.com/google-deepmind/xarray_jax.
 # 3. Runtime dependencies (h5py is needed by the h5netcdf backend for the .nc input)
 pip install chex colabtools dask dinosaur-dycore dm-haiku dm-tree fiddle \
   h5netcdf h5py jraph matplotlib numpy pandas pyproj rtree scipy trimesh \
-  typing_extensions "xarray<=2026.2.0" xarray_tensorstore "jax[cuda12]"
+  typing_extensions "xarray<=2026.2.0" xarray_tensorstore "jax[cuda13]"
 
 # 4. Install the repository itself in editable mode
 pip install --no-deps -e .
@@ -79,7 +79,7 @@ exactly as in the notebook.
 
 ## Observed baseline (one run)
 
-- Hardware: single RTX 5090 32GB, JAX 0.12.2 (CUDA 12).
+- Hardware: single RTX 5090 32GB, JAX 0.12.2 (CUDA 13).
 - `infer.py`: 160 chunks, 49.54 s total; first chunk 30.54 s including JIT
   compilation, subsequent chunks ~0.12 s.
 - `loss.py`: 31.57 s, loss 1.2797832489013672 (did not OOM on this GPU).

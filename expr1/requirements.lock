@@ -172,6 +172,8 @@ nvidia-nvvm==13.5.79
     # via
     #   jax-cuda13-plugin
     #   nvidia-cuda-nvcc
+nvtx==0.2.17
+    # via -r requirements.txt
 opt-einsum==3.4.0
     # via jax
 packaging==26.4

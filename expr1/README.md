@@ -87,6 +87,25 @@ CUDA_VISIBLE_DEVICES=0 python expr1/infer.py
 On GPU `infer.py` switches the mesh transformer to `attention_type="triblockdiag_mha"`
 exactly as in the notebook.
 
+### nsys steady-state profiling
+
+Set `NSYS_PROFILE=1` to capture only the steady-state iterations (load, JIT
+compile, and warmup runs stay outside the NVTX range). Example for `infer.py`:
+
+```bash
+NSYS_PROFILE=1 NSYS_WARMUP_CHUNKS=1 NSYS_STEADY_CHUNKS=10 \
+nsys profile \
+  --capture-range=nvtx \
+  --nvtx-capture="steady@nsys" \
+  --capture-range-end=stop \
+  -o baseline_infer_steady \
+  -t cuda,nvtx,osrt --cuda-graph-trace=node:nvtx-precapture \
+  python3 expr1/infer.py
+```
+
+For `loss.py` use `NSYS_WARMUP_STEPS` / `NSYS_STEADY_STEPS` instead of
+`NSYS_WARMUP_CHUNKS` / `NSYS_STEADY_CHUNKS`.
+
 ## Observed baseline (one run)
 
 - Hardware: single RTX 5090 32GB, JAX 0.12.2 (CUDA 13).

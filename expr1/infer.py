@@ -33,6 +33,19 @@ from weathernext.weathernext2 import fgn
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+# nsys profiling switches. Set NSYS_PROFILE=1 to wrap only steady-state
+# rollout chunks in an NVTX range (load/compile/warmup stay outside). Run with:
+#   nsys profile --capture-range=nvtx --nvtx-capture="steady@nsys" ... \
+#     python3 expr1/infer.py
+NSYS_PROFILE = os.environ.get("NSYS_PROFILE", "0") == "1"
+NSYS_WARMUP_CHUNKS = int(os.environ.get("NSYS_WARMUP_CHUNKS", "1"))
+NSYS_STEADY_CHUNKS = int(os.environ.get("NSYS_STEADY_CHUNKS", "10"))
+NSYS_NVTX_NAME = "steady"
+NSYS_NVTX_DOMAIN = "nsys"
+
+if NSYS_PROFILE:
+  import nvtx
+
 MODEL_NAME = "WeatherNextCyclones_Mini"
 SPLIT = "2024"
 DATA_RESOLUTION = "1.0"
@@ -110,20 +123,56 @@ def main():
       [jax.random.fold_in(rng, i) for i in range(NUM_ENSEMBLE_MEMBERS)], axis=0
   )
 
+  chunk_gen = rollout.chunked_prediction_generator_multiple_runs(
+      predictor_fn=run_forward_pmap,
+      rngs=rngs,
+      inputs=eval_inputs,
+      targets_template=eval_targets * np.nan,
+      forcings=eval_forcings,
+      num_steps_per_chunk=1,
+      num_samples=NUM_ENSEMBLE_MEMBERS,
+      pmap_devices=jax.local_devices(),
+  )
+
+  if NSYS_PROFILE:
+    import nvtx
+
+    print(
+        f"nsys profiling: warmup={NSYS_WARMUP_CHUNKS} "
+        f"steady={NSYS_STEADY_CHUNKS} nvtx={NSYS_NVTX_NAME}@{NSYS_NVTX_DOMAIN}",
+        flush=True,
+    )
+    # Warmup outside the capture range: triggers JIT compile and allocation.
+    t_start = time.perf_counter()
+    for chunk_idx in range(max(NSYS_WARMUP_CHUNKS, 0)):
+      chunk = next(chunk_gen)
+      jax.block_until_ready(chunk)
+      print(
+          f"warmup chunk {chunk_idx} done at {time.perf_counter()-t_start:.2f}s",
+          flush=True,
+      )
+    chunks = []
+    t_start = time.perf_counter()
+    with nvtx.annotate(NSYS_NVTX_NAME, domain=NSYS_NVTX_DOMAIN):
+      for steady_idx in range(max(NSYS_STEADY_CHUNKS, 1)):
+        try:
+          chunk = next(chunk_gen)
+        except StopIteration:
+          break
+        jax.block_until_ready(chunk)
+        print(
+            f"steady chunk {steady_idx} done at "
+            f"{time.perf_counter()-t_start:.2f}s",
+            flush=True,
+        )
+        chunks.append(chunk)
+    predictions = xarray.combine_by_coords(chunks)
+    print(predictions)
+    return
+
   chunks = []
   t_start = time.perf_counter()
-  for chunk_idx, chunk in enumerate(
-      rollout.chunked_prediction_generator_multiple_runs(
-          predictor_fn=run_forward_pmap,
-          rngs=rngs,
-          inputs=eval_inputs,
-          targets_template=eval_targets * np.nan,
-          forcings=eval_forcings,
-          num_steps_per_chunk=1,
-          num_samples=NUM_ENSEMBLE_MEMBERS,
-          pmap_devices=jax.local_devices(),
-      )
-  ):
+  for chunk_idx, chunk in enumerate(chunk_gen):
     elapsed = time.perf_counter() - t_start
     print(f"chunk {chunk_idx} done at {elapsed:.2f}s", flush=True)
     chunks.append(chunk)

@@ -32,6 +32,16 @@ from weathernext.weathernext2 import fgn
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+# nsys profiling switches. Set NSYS_PROFILE=1 to wrap only the steady-state
+# iterations in an NVTX range (load/compile/warmup stay outside). Run with:
+#   nsys profile --capture-range=nvtx --nvtx-capture=steady@nsys ... \
+#     python3 expr1/loss.py
+NSYS_PROFILE = os.environ.get("NSYS_PROFILE", "0") == "1"
+NSYS_WARMUP_STEPS = int(os.environ.get("NSYS_WARMUP_STEPS", "1"))
+NSYS_STEADY_STEPS = int(os.environ.get("NSYS_STEADY_STEPS", "5"))
+NSYS_NVTX_NAME = "steady"
+NSYS_NVTX_DOMAIN = "nsys"
+
 MODEL_NAME = "WeatherNextCyclones_Mini"
 SPLIT = "2024"
 DATA_RESOLUTION = "1.0"
@@ -98,6 +108,41 @@ def main():
   print("Train Inputs:  ", train_inputs.dims.mapping)
   print("Train Targets: ", train_targets.dims.mapping)
   print("Train Forcings:", train_forcings.dims.mapping)
+
+  if NSYS_PROFILE:
+    import nvtx
+
+    print(
+        f"nsys profiling: warmup={NSYS_WARMUP_STEPS} steady={NSYS_STEADY_STEPS} "
+        f"nvtx={NSYS_NVTX_NAME}@{NSYS_NVTX_DOMAIN}",
+        flush=True,
+    )
+    # Warmup outside the capture range: triggers JIT compile and allocation.
+    out = None
+    for _ in range(max(NSYS_WARMUP_STEPS, 0)):
+      out = loss_fn_jitted(
+          ckpt.params,
+          jax.random.PRNGKey(0),
+          train_inputs,
+          train_targets,
+          train_forcings,
+      )
+      jax.block_until_ready(out)
+    with nvtx.annotate(NSYS_NVTX_NAME, domain=NSYS_NVTX_DOMAIN):
+      for _ in range(max(NSYS_STEADY_STEPS, 1)):
+        out = loss_fn_jitted(
+            ckpt.params,
+            jax.random.PRNGKey(0),
+            train_inputs,
+            train_targets,
+            train_forcings,
+        )
+        jax.block_until_ready(out)
+      assert out is not None
+      loss, diagnostics = out
+    print("Loss:", float(loss))
+    print(diagnostics)
+    return
 
   t_start = time.perf_counter()
   loss, diagnostics = loss_fn_jitted(

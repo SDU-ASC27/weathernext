@@ -1,6 +1,9 @@
 # Runtime dependencies for the expr1 baseline scripts.
 # The repository itself is installed separately in editable mode
 # (pip install --no-deps -e .).
+# nvtx is used for the optional nsys steady-state profiling switches
+# (NSYS_PROFILE=1) in infer.py and loss.py.
+nvtx
 chex
 colabtools
 dask

@@ -3,9 +3,10 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# nsys / profiler outputs
+# profiler outputs
 *.nsys-rep
 *.sqlite
+*.ncu-repz
 
 # Downloaded weights & dataset (see expr1/download.py)
 weathernext2/

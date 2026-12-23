@@ -106,6 +106,18 @@ nsys profile \
 For `loss.py` use `NSYS_WARMUP_STEPS` / `NSYS_STEADY_STEPS` instead of
 `NSYS_WARMUP_CHUNKS` / `NSYS_STEADY_CHUNKS`.
 
+### ncu steady-state profiling
+
+Use `NSYS_PROFILE=1` together with Nsight Compute to collect detailed metrics
+for selected kernels during the steady-state iterations. Example for `infer.py`
+(profiles the first 3 launches of kernels matching `loop_divide_fusion_15`):
+
+```bash
+NSYS_PROFILE=1 NSYS_WARMUP_CHUNKS=1 NSYS_STEADY_CHUNKS=10 \
+ncu --set full -k regex:loop_divide_fusion_15 --launch-count 3 \
+  -o baseline_infer_steady_kern python3 expr1/infer.py
+```
+
 ## Observed baseline (one run)
 
 - Hardware: single RTX 5090 32GB, JAX 0.12.2 (CUDA 13).
